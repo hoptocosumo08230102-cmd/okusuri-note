@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="お薬ノート">
+  <meta name="theme-color" content="#6366f1">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>お薬ノート</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+      background: linear-gradient(135deg, #f0f4ff 0%, #fdf2ff 100%);
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+    }
+    button { font-family: inherit; }
+    input { font-family: inherit; }
+
+    /* Header */
+    .header {
+      background: white;
+      border-bottom: 1px solid #f0f0f0;
+      padding: 48px 20px 0;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .header-label { font-size: 11px; color: #aaa; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px; }
+    .header-title { font-size: 22px; font-weight: 800; color: #1a1a2e; letter-spacing: -0.5px; }
+    .header-date { font-size: 12px; color: #888; text-align: right; }
+    .header-progress-text { font-size: 13px; font-weight: 700; text-align: right; margin-top: 2px; }
+    .progress-bar-bg { height: 4px; background: #f0f0f5; border-radius: 4px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s cubic-bezier(.4,0,.2,1); }
+    .tabs { display: flex; margin-top: 12px; }
+    .tab {
+      flex: 1; padding: 10px 0; border: none; background: none; cursor: pointer;
+      font-size: 13px; transition: all 0.2s; font-family: inherit;
+    }
+
+    /* Main */
+    .main { padding: 20px 16px 80px; }
+
+    /* Complete banner */
+    .complete-banner {
+      background: linear-gradient(135deg,#d1fae5,#a7f3d0);
+      border: 1px solid #6ee7b7; border-radius: 14px;
+      padding: 14px 18px; margin-bottom: 16px;
+      display: flex; align-items: center; gap: 10px;
+    }
+
+    /* Time group */
+    .time-group {
+      background: white; border-radius: 16px; margin-bottom: 14px;
+      overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    }
+    .time-group-header {
+      padding: 11px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .time-group-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: #1a1a2e; }
+    .time-group-count { font-size: 12px; font-weight: 600; background: white; padding: 2px 10px; border-radius: 20px; }
+    .med-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 16px; border-top: 1px solid #f5f5f5;
+      transition: background 0.2s;
+    }
+    .med-row:first-child { border-top: none; }
+    .med-name { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; transition: all 0.2s; }
+    .check-btn {
+      width: 36px; height: 36px; border-radius: 50%; border: none;
+      font-size: 18px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+
+    /* Add form */
+    .add-btn {
+      width: 100%; padding: 14px; border-radius: 14px;
+      border: 2px dashed #c7d2fe; background: #fafbff;
+      color: #6366f1; font-weight: 700; font-size: 14px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .add-form {
+      background: white; border-radius: 16px; padding: 18px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1); border: 1px solid #e0e7ff;
+    }
+    .add-form-title { font-weight: 700; margin-bottom: 12px; font-size: 15px; }
+    .text-input {
+      width: 100%; padding: 10px 14px; border-radius: 10px; font-size: 15px;
+      border: 1px solid #e0e7ff; outline: none; margin-bottom: 12px;
+      font-family: inherit;
+    }
+    .time-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+    .time-chip {
+      padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600;
+      border: none; cursor: pointer; transition: all 0.2s; font-family: inherit;
+    }
+    .form-btns { display: flex; gap: 8px; margin-top: 14px; }
+    .btn-cancel {
+      flex: 1; padding: 11px; border-radius: 10px; border: 1px solid #e0e0e0;
+      background: white; color: #888; font-size: 14px; cursor: pointer; font-weight: 600; font-family: inherit;
+    }
+    .btn-add {
+      flex: 2; padding: 11px; border-radius: 10px; border: none;
+      color: white; font-size: 14px; cursor: pointer; font-weight: 700;
+      transition: background 0.2s; font-family: inherit;
+    }
+
+    /* Med list */
+    .med-list-title { font-size: 12px; color: #aaa; margin-bottom: 10px; font-weight: 600; letter-spacing: 0.5px; }
+    .med-list-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; background: white; border-radius: 10px;
+      margin-bottom: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .delete-btn { background: none; border: none; color: #fca5a5; font-size: 20px; cursor: pointer; padding: 0 4px; }
+
+    /* History */
+    .history-day {
+      background: white; border-radius: 14px; margin-bottom: 12px;
+      padding: 14px 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .history-day-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .history-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .history-chip {
+      border: none; border-radius: 20px; padding: 4px 10px;
+      font-size: 12px; cursor: pointer; font-weight: 600; transition: all 0.2s; font-family: inherit;
+    }
+
+    .empty { text-align: center; color: #bbb; padding: 40px 0; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────
+const TIMES = ["朝", "昼", "夜", "就寝前"];
+const TIME_META = {
+  "朝":    { bg: "#FFF3CD", accent: "#F59E0B", icon: "🌅" },
+  "昼":    { bg: "#D1FAE5", accent: "#10B981", icon: "☀️" },
+  "夜":    { bg: "#DBEAFE", accent: "#3B82F6", icon: "🌙" },
+  "就寝前":{ bg: "#EDE9FE", accent: "#8B5CF6", icon: "💤" },
+};
+
+function today() { return new Date().toISOString().split("T")[0]; }
+function getKey(med, time, date) { return `${date}_${med}_${time}`; }
+function getTodayLabel() {
+  return new Date().toLocaleDateString("ja-JP", { year:"numeric", month:"long", day:"numeric", weekday:"short" });
+}
+function getLast7Days() {
+  return Array.from({length:7}, (_,i) => {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    return d.toISOString().split("T")[0];
+  });
+}
+
+// Load from localStorage
+function loadState() {
+  try {
+    const meds = JSON.parse(localStorage.getItem('okusuri_meds') || 'null');
+    const recs = JSON.parse(localStorage.getItem('okusuri_records') || '{}');
+    return {
+      medicines: meds || [
+        { id: 1, name: "ビタミンD", times: ["朝"] },
+        { id: 2, name: "整腸剤",   times: ["朝","夜"] },
+      ],
+      records: recs
+    };
+  } catch(e) {
+    return { medicines: [], records: {} };
+  }
+}
+function saveState(state) {
+  localStorage.setItem('okusuri_meds',    JSON.stringify(state.medicines));
+  localStorage.setItem('okusuri_records', JSON.stringify(state.records));
+}
+
+let state = {
+  ...loadState(),
+  view: "today",
+  showAddForm: false,
+  newName: "",
+  newTimes: [],
+};
+
+function setState(patch) {
+  state = { ...state, ...patch };
+  if (patch.medicines !== undefined || patch.records !== undefined) {
+    saveState(state);
+  }
+  render();
+}
+
+// ── Helpers ────────────────────────────────────────────
+function toggleRecord(med, time, date) {
+  const key = getKey(med, time, date);
+  setState({ records: { ...state.records, [key]: !state.records[key] } });
+}
+function addMedicine() {
+  if (!state.newName.trim() || state.newTimes.length === 0) return;
+  setState({
+    medicines: [...state.medicines, { id: Date.now(), name: state.newName.trim(), times: [...state.newTimes] }],
+    newName: "", newTimes: [], showAddForm: false
+  });
+}
+function deleteMedicine(id) {
+  setState({ medicines: state.medicines.filter(m => m.id !== id) });
+}
+function toggleNewTime(t) {
+  const nt = state.newTimes.includes(t) ? state.newTimes.filter(x=>x!==t) : [...state.newTimes, t];
+  setState({ newTimes: nt });
+}
+function getProgress(date) {
+  let total=0, done=0;
+  state.medicines.forEach(m => m.times.forEach(t => { total++; if(state.records[getKey(m.name,t,date)]) done++; }));
+  return {total, done};
+}
+
+// ── Render ─────────────────────────────────────────────
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  if (attrs) Object.entries(attrs).forEach(([k,v]) => {
+    if (k === 'className') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else el.setAttribute(k, v);
+  });
+  children.flat().forEach(c => {
+    if (c == null) return;
+    el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  });
+  return el;
+}
+
+function renderToday() {
+  const t = today();
+  const {total, done} = getProgress(t);
+  const progress = total === 0 ? 0 : Math.round(done/total*100);
+  const byTime = TIMES.map(tm => ({
+    time: tm,
+    meds: state.medicines.filter(m => m.times.includes(tm))
+  })).filter(g => g.meds.length > 0);
+
+  const frag = document.createDocumentFragment();
+
+  // Complete banner
+  if (total > 0 && done === total) {
+    frag.appendChild(h('div', {className:'complete-banner'},
+      h('span', {style:{fontSize:'24px'}}, '🎉'),
+      h('div', null,
+        h('div', {style:{fontWeight:'700',color:'#065f46',fontSize:'14px'}}, '今日の服薬完了！'),
+        h('div', {style:{fontSize:'12px',color:'#047857'}}, 'お疲れさまでした')
+      )
+    ));
+  }
+
+  // Time groups
+  byTime.forEach(({time, meds}) => {
+    const c = TIME_META[time];
+    const gDone = meds.filter(m => state.records[getKey(m.name, time, t)]).length;
+    const group = h('div', {className:'time-group', style:{border:`1px solid ${c.accent}22`}},
+      h('div', {className:'time-group-header', style:{background:c.bg}},
+        h('div', {className:'time-group-title'}, h('span',null,c.icon), time),
+        h('span', {className:'time-group-count', style:{color: gDone===meds.length?'#10B981':c.accent}}, `${gDone}/${meds.length}`)
+      )
+    );
+    meds.forEach(m => {
+      const taken = !!state.records[getKey(m.name, time, t)];
+      const row = h('div', {className:'med-row', style:{background: taken?'#f0fdf4':'white'}},
+        h('div', {className:'med-name', style:{color: taken?'#aaa':'#1a1a2e', textDecoration: taken?'line-through':'none'}},
+          h('span',{style:{fontSize:'20px'}},'💊'), m.name
+        ),
+        h('button', {
+          className:'check-btn',
+          style:{background: taken?'#10B981':'#f0f0f5', color: taken?'white':'#ccc', transform: taken?'scale(1.1)':'scale(1)'},
+          onClick: () => toggleRecord(m.name, time, t)
+        }, taken ? '✓' : '○')
+      );
+      group.appendChild(row);
+    });
+    frag.appendChild(group);
+  });
+
+  if (state.medicines.length === 0) {
+    frag.appendChild(h('div', {className:'empty'}, h('div',{style:{fontSize:'40px',marginBottom:'10px'}},'💊'), '薬を追加してください'));
+  }
+
+  // Add form
+  if (!state.showAddForm) {
+    frag.appendChild(h('button', {className:'add-btn', onClick:()=>setState({showAddForm:true})}, '＋ 薬を追加'));
+  } else {
+    const canAdd = state.newName.trim() && state.newTimes.length > 0;
+    const form = h('div', {className:'add-form'},
+      h('div', {className:'add-form-title'}, '新しい薬を追加'),
+      (() => {
+        const inp = h('input', {className:'text-input', placeholder:'薬の名前', value: state.newName});
+        inp.addEventListener('input', e => setState({newName: e.target.value}));
+        return inp;
+      })(),
+      h('div', {style:{marginBottom:'4px'}},
+        h('div', {style:{fontSize:'12px',color:'#888',marginBottom:'8px'}}, '服用タイミング（複数選択可）'),
+        h('div', {className:'time-picker'}, ...TIMES.map(t =>
+          h('button', {
+            className:'time-chip',
+            style:{background: state.newTimes.includes(t)?'#6366f1':'#f0f0f5', color: state.newTimes.includes(t)?'white':'#666'},
+            onClick: () => toggleNewTime(t)
+          }, `${TIME_META[t].icon} ${t}`)
+        ))
+      ),
+      h('div', {className:'form-btns'},
+        h('button', {className:'btn-cancel', onClick:()=>setState({showAddForm:false,newName:'',newTimes:[]})}, 'キャンセル'),
+        h('button', {
+          className:'btn-add',
+          style:{background: canAdd?'#6366f1':'#e0e0e0'},
+          onClick: addMedicine
+        }, '追加する')
+      )
+    );
+    frag.appendChild(form);
+  }
+
+  // Med list management
+  if (state.medicines.length > 0) {
+    const section = h('div', {style:{marginTop:'20px'}},
+      h('div', {className:'med-list-title'}, '登録中の薬')
+    );
+    state.medicines.forEach(m => {
+      section.appendChild(h('div', {className:'med-list-row'},
+        h('div', null,
+          h('span', {style:{fontWeight:'700',fontSize:'14px'}}, `💊 ${m.name}`),
+          h('span', {style:{fontSize:'11px',color:'#aaa',marginLeft:'8px'}}, m.times.join('・'))
+        ),
+        h('button', {className:'delete-btn', onClick:()=>deleteMedicine(m.id)}, '×')
+      ));
+    });
+    frag.appendChild(section);
+  }
+
+  return frag;
+}
+
+function renderHistory() {
+  const days = getLast7Days();
+  const frag = document.createDocumentFragment();
+  days.forEach(dateStr => {
+    const d = new Date(dateStr);
+    const label = d.toLocaleDateString("ja-JP", {month:"long",day:"numeric",weekday:"short"});
+    const isToday = dateStr === today();
+    const {total, done} = getProgress(dateStr);
+    const card = h('div', {className:'history-day', style:{border: isToday?'2px solid #6366f1':'1px solid #f0f0f0'}},
+      h('div', {className:'history-day-header'},
+        h('div', {style:{fontWeight:'700',fontSize:'14px',color:isToday?'#6366f1':'#333',display:'flex',alignItems:'center',gap:'6px'}},
+          label,
+          isToday ? h('span',{style:{fontSize:'11px',background:'#6366f1',color:'white',borderRadius:'8px',padding:'1px 7px'}},'今日') : null
+        ),
+        h('div', {style:{fontSize:'13px',color:done===total&&total>0?'#10B981':'#888',fontWeight:'600'}}, `${done}/${total}`)
+      ),
+      h('div', {className:'history-chips'}, ...state.medicines.flatMap(m => m.times.map(t => {
+        const taken = !!state.records[getKey(m.name, t, dateStr)];
+        return h('button', {
+          className:'history-chip',
+          style:{background: taken?'#d1fae5':'#f5f5f5', color: taken?'#065f46':'#aaa'},
+          onClick: () => toggleRecord(m.name, t, dateStr)
+        }, `${taken?'✓':'○'} ${m.name}（${t}）`);
+      })))
+    );
+    frag.appendChild(card);
+  });
+  return frag;
+}
+
+function render() {
+  const {total, done} = getProgress(today());
+  const progress = total===0 ? 0 : Math.round(done/total*100);
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+
+  // Header
+  const header = h('div', {className:'header'},
+    h('div', {className:'header-top'},
+      h('div', null,
+        h('div', {className:'header-label'}, 'Medicine'),
+        h('div', {className:'header-title'}, 'お薬ノート')
+      ),
+      h('div', null,
+        h('div', {className:'header-date'}, getTodayLabel()),
+        h('div', {className:'header-progress-text', style:{color:progress===100?'#10B981':'#6366f1'}}, `${done}/${total} 完了`)
+      )
+    ),
+    h('div', {className:'progress-bar-bg'},
+      h('div', {className:'progress-bar-fill', style:{
+        width:`${progress}%`,
+        background: progress===100 ? 'linear-gradient(90deg,#10B981,#34D399)' : 'linear-gradient(90deg,#6366f1,#a78bfa)'
+      }})
+    ),
+    h('div', {className:'tabs'},
+      ['today','history'].map(v =>
+        h('button', {
+          className:'tab',
+          style:{
+            fontWeight: state.view===v?'700':'400',
+            color: state.view===v?'#6366f1':'#aaa',
+            borderBottom: state.view===v?'2px solid #6366f1':'2px solid transparent'
+          },
+          onClick: ()=>setState({view:v})
+        }, v==='today'?'今日':'履歴')
+      )
+    )
+  );
+  app.appendChild(header);
+
+  const main = h('div', {className:'main'});
+  main.appendChild(state.view === 'today' ? renderToday() : renderHistory());
+  app.appendChild(main);
+}
+
+render();
+
+// ── Service Worker ──────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(console.error);
+}
+
+// ── PWA install prompt ──────────────────────────────────
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // Show install hint if not in standalone
+  if (!window.matchMedia('(display-mode: standalone)').matches) {
+    const hint = document.createElement('div');
+    hint.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1a1a2e;color:white;padding:12px 20px;border-radius:12px;font-size:13px;z-index:999;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,0.3);white-space:nowrap;';
+    hint.textContent = '📲 ホーム画面に追加する';
+    hint.onclick = () => { deferredPrompt.prompt(); hint.remove(); };
+    document.body.appendChild(hint);
+    setTimeout(() => hint.remove(), 8000);
+  }
+});
+</script>
+
+<!-- Generate icons via canvas -->
+<script>
+function generateIcon(size) {
+  const canvas = document.createElement('canvas');
+  canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  // Background
+  const grad = ctx.createLinearGradient(0,0,size,size);
+  grad.addColorStop(0,'#6366f1'); grad.addColorStop(1,'#a78bfa');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.roundRect(0,0,size,size,size*0.22);
+  ctx.fill();
+  // Pill emoji
+  ctx.font = `${size*0.55}px serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('💊', size/2, size/2+size*0.03);
+  return canvas.toDataURL('image/png');
+}
+// Inject apple-touch-icon
+['192','512'].forEach(s => {
+  const url = generateIcon(parseInt(s));
+  // Patch manifest icons with inline data
+  const link = document.querySelector(`link[rel="apple-touch-icon"]`);
+  if (link && s==='192') link.href = url;
+});
+</script>
+
+</body>
+</html>
