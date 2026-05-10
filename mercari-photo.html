@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="メルカリ写真">
+  <meta name="theme-color" content="#ff6b00">
+  <title>メルカリ写真メーカー</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+      background: linear-gradient(135deg, #fff5f0 0%, #fff9f5 100%);
+      min-height: 100vh;
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+    }
+    button, input { font-family: inherit; }
+
+    .header {
+      background: white;
+      border-bottom: 1px solid #ffe0cc;
+      padding: 48px 20px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 2px 12px rgba(255,107,0,0.08);
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; }
+    .header-label { font-size: 11px; color: #ffaa77; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px; }
+    .header-title { font-size: 22px; font-weight: 800; color: #1a1a2e; letter-spacing: -0.5px; }
+    .header-sub { font-size: 12px; color: #aaa; margin-top: 2px; }
+
+    .main { padding: 20px 16px 80px; max-width: 600px; margin: 0 auto; }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    }
+    .card-title {
+      font-size: 12px;
+      color: #aaa;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    /* Upload */
+    .upload-zone {
+      border: 2px dashed #ffcc99;
+      border-radius: 14px;
+      background: #fffaf7;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .upload-zone.dragover { border-color: #ff6b00; background: #fff0e6; }
+    .upload-icon { font-size: 44px; margin-bottom: 10px; }
+    .upload-text { color: #888; font-size: 14px; margin-bottom: 14px; }
+    .upload-file-label {
+      display: inline-block;
+      background: #ff6b00;
+      color: white;
+      padding: 10px 28px;
+      border-radius: 24px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    input[type="file"] { display: none; }
+
+    /* Preview canvas */
+    .canvas-wrap { position: relative; margin-bottom: 14px; }
+    .preview-canvas {
+      width: 100%;
+      border-radius: 12px;
+      display: block;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.12);
+    }
+    .change-photo-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(0,0,0,0.55);
+      color: white;
+      border: none;
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Style selector */
+    .style-grid { display: flex; gap: 8px; }
+    .style-btn {
+      flex: 1;
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 2px solid #e0e0e0;
+      background: white;
+      color: #888;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+      line-height: 1.4;
+    }
+    .style-btn.active {
+      border-color: #ff6b00;
+      background: #fff5f0;
+      color: #ff6b00;
+    }
+
+    /* Badge */
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge-chip {
+      padding: 6px 13px;
+      border-radius: 20px;
+      border: 1.5px solid;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    /* AI section */
+    .ai-card {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+      color: white;
+    }
+    .ai-card-title { font-size: 16px; font-weight: 800; margin-bottom: 3px; }
+    .ai-card-sub { font-size: 12px; color: #8899aa; margin-bottom: 14px; }
+    .api-key-wrap { position: relative; margin-bottom: 10px; }
+    .api-key-input {
+      width: 100%;
+      padding: 11px 44px 11px 14px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: white;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .api-key-input::placeholder { color: rgba(255,255,255,0.35); }
+    .api-key-input:focus { border-color: #ff6b00; }
+    .api-key-toggle {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: rgba(255,255,255,0.5);
+      cursor: pointer;
+      font-size: 16px;
+      padding: 0;
+    }
+    .generate-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(90deg, #ff6b00, #ff9500);
+      color: white;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .generate-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .error-msg { margin-top: 10px; color: #ff8080; font-size: 12px; background: rgba(255,0,0,0.1); padding: 8px 12px; border-radius: 8px; }
+
+    /* AI results */
+    .ai-results { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .result-block {
+      background: rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .result-label { font-size: 10px; color: #ff9500; font-weight: 700; letter-spacing: 0.8px; margin-bottom: 6px; }
+    .result-value { font-size: 14px; color: #f0f0f0; line-height: 1.65; }
+    .copy-btn {
+      margin-top: 8px;
+      padding: 5px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: transparent;
+      color: rgba(255,255,255,0.7);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .copy-btn:hover { background: rgba(255,255,255,0.1); }
+
+    /* Download */
+    .download-btn {
+      width: 100%;
+      padding: 16px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(90deg, #ff6b00, #ff9500);
+      color: white;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(255,107,0,0.3);
+      transition: transform 0.1s;
+    }
+    .download-btn:active { transform: scale(0.98); }
+    .download-note { text-align: center; font-size: 11px; color: #bbb; margin-top: 8px; }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ── Constants ──────────────────────────────────────────
+const CONDITIONS = [
+  { label: '新品・未使用',     color: '#10B981', bg: '#d1fae5', border: '#6ee7b7' },
+  { label: '未使用に近い',     color: '#3B82F6', bg: '#dbeafe', border: '#93c5fd' },
+  { label: '傷・汚れなし',     color: '#6366f1', bg: '#e0e7ff', border: '#a5b4fc' },
+  { label: 'やや傷あり',       color: '#F59E0B', bg: '#fef3c7', border: '#fcd34d' },
+  { label: '傷・汚れあり',     color: '#ef4444', bg: '#fee2e2', border: '#fca5a5' },
+  { label: '状態が悪い',       color: '#6b7280', bg: '#f3f4f6', border: '#d1d5db' },
+];
+
+// ── State ──────────────────────────────────────────────
+let state = {
+  imageDataURL: null,
+  imageEl: null,
+  style: 'wall',        // 'wall' | 'white'
+  badge: null,          // CONDITIONS label or null
+  apiKey: localStorage.getItem('mercari_api_key') || '',
+  showApiKey: false,
+  generating: false,
+  aiResult: null,
+  error: null,
+};
+
+function setState(patch) {
+  const redraw = state.imageEl && (
+    patch.imageEl !== undefined ||
+    patch.style !== undefined ||
+    patch.badge !== undefined
+  );
+  state = { ...state, ...patch };
+  if (patch.apiKey !== undefined) localStorage.setItem('mercari_api_key', state.apiKey);
+  render();
+  if (redraw) requestAnimationFrame(drawCanvas);
+}
+
+// ── Canvas ─────────────────────────────────────────────
+function drawCanvas() {
+  const canvas = document.getElementById('preview-canvas');
+  if (!canvas || !state.imageEl) return;
+
+  const SIZE = 1024;
+  canvas.width = SIZE;
+  canvas.height = SIZE;
+  const ctx = canvas.getContext('2d');
+  const img = state.imageEl;
+
+  if (state.style === 'wall') {
+    drawWallBackground(ctx, SIZE);
+  } else {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, SIZE, SIZE);
+  }
+
+  // Centered image with padding
+  const PAD = SIZE * 0.09;
+  const ratio = img.naturalWidth / img.naturalHeight;
+  const maxW = SIZE - PAD * 2;
+  const maxH = SIZE - PAD * 2;
+  let iw, ih;
+  if (ratio >= 1) { iw = maxW; ih = maxW / ratio; }
+  else            { ih = maxH; iw = maxH * ratio; }
+  const ix = (SIZE - iw) / 2;
+  const iy = (SIZE - ih) / 2;
+
+  if (state.style === 'wall') {
+    drawFrame(ctx, ix, iy, iw, ih);
+  }
+
+  ctx.drawImage(img, ix, iy, iw, ih);
+
+  if (state.badge) {
+    const cond = CONDITIONS.find(c => c.label === state.badge);
+    if (cond) drawBadge(ctx, SIZE, cond);
+  }
+}
+
+function drawWallBackground(ctx, SIZE) {
+  // Warm linen wall gradient
+  const bg = ctx.createLinearGradient(0, 0, SIZE, SIZE);
+  bg.addColorStop(0, '#f5f3ef');
+  bg.addColorStop(0.5, '#eeece8');
+  bg.addColorStop(1, '#e8e5e0');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, SIZE, SIZE);
+
+  // Subtle noise texture via tiny strokes
+  ctx.save();
+  ctx.globalAlpha = 0.025;
+  for (let i = 0; i < SIZE; i += 4) {
+    for (let j = 0; j < SIZE; j += 4) {
+      if (Math.random() > 0.5) {
+        ctx.fillStyle = Math.random() > 0.5 ? '#000' : '#fff';
+        ctx.fillRect(i, j, 2, 2);
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawFrame(ctx, ix, iy, iw, ih) {
+  const MAT = 28;
+  const fx = ix - MAT, fy = iy - MAT;
+  const fw = iw + MAT * 2, fh = ih + MAT * 2;
+
+  // Drop shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.28)';
+  ctx.shadowBlur = 50;
+  ctx.shadowOffsetX = 8;
+  ctx.shadowOffsetY = 14;
+  ctx.fillStyle = 'white';
+  ctx.fillRect(fx, fy, fw, fh);
+  ctx.restore();
+
+  // White mat
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(fx, fy, fw, fh);
+
+  // Inner mat shadow (top-left edge)
+  const innerGrad = ctx.createLinearGradient(fx, fy, fx + 50, fy + 50);
+  innerGrad.addColorStop(0, 'rgba(0,0,0,0.06)');
+  innerGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = innerGrad;
+  ctx.fillRect(fx, fy, fw, fh);
+
+  // Frame outer border
+  ctx.strokeStyle = '#c8c5be';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(fx, fy, fw, fh);
+
+  // Hanging wire effect (thin line from center top)
+  const wireY = fy - 30;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(120,100,80,0.3)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(fx + fw * 0.3, fy + 4);
+  ctx.quadraticCurveTo(fx + fw * 0.5, wireY, fx + fw * 0.7, fy + 4);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawBadge(ctx, SIZE, cond) {
+  const PAD_X = 20, PAD_Y = 20;
+  const BH = 46, R = 10;
+
+  ctx.font = `bold 14px "Hiragino Kaku Gothic ProN", sans-serif`;
+  const textW = ctx.measureText(cond.label).width;
+  const BW = textW + 28;
+  const bx = SIZE - BW - PAD_X;
+  const by = SIZE - BH - PAD_Y;
+
+  // Shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.2)';
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  roundRect(ctx, bx, by, BW, BH, R);
+  ctx.fillStyle = cond.bg;
+  ctx.fill();
+  ctx.restore();
+
+  // Border
+  ctx.beginPath();
+  roundRect(ctx, bx, by, BW, BH, R);
+  ctx.strokeStyle = cond.border;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Text
+  ctx.fillStyle = cond.color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(cond.label, bx + BW / 2, by + BH / 2);
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+// ── File handling ──────────────────────────────────────
+function loadFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const url = e.target.result;
+    const img = new Image();
+    img.onload = () => setState({ imageDataURL: url, imageEl: img, aiResult: null, error: null });
+    img.src = url;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── Claude API ─────────────────────────────────────────
+async function generateWithAI() {
+  if (!state.imageDataURL || !state.apiKey || state.generating) return;
+  setState({ generating: true, error: null });
+
+  try {
+    const base64 = state.imageDataURL.split(',')[1];
+    const mediaType = (state.imageDataURL.match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': state.apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1024,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } },
+            {
+              type: 'text',
+              text: `この商品画像を分析して、メルカリの出品情報を日本語で作成してください。
+
+以下のJSON形式のみで返答してください（説明文は不要）：
+{
+  "title": "商品タイトル（40文字以内、検索キーワードを含む）",
+  "condition": "新品・未使用 または 未使用に近い または 傷・汚れなし または やや傷あり または 傷・汚れあり または 状態が悪い",
+  "description": "商品説明（200〜400文字。特徴・素材・サイズ・使用感・注意点などを記載）",
+  "category": "メルカリカテゴリ（例：レディース/トップス、家電/スマートフォン、インテリア/家具など）"
+}`
+            }
+          ]
+        }]
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error?.message || `APIエラー: ${res.status}`);
+    }
+
+    const data = await res.json();
+    const text = data.content[0].text;
+    const jsonStr = (text.match(/\{[\s\S]*\}/) || ['{}'])[0];
+    const result = JSON.parse(jsonStr);
+
+    // Auto-select matching badge
+    let newBadge = state.badge;
+    if (result.condition) {
+      const matched = CONDITIONS.find(c => c.label === result.condition || result.condition.includes(c.label.split('・')[0]));
+      if (matched) newBadge = matched.label;
+    }
+
+    setState({ generating: false, aiResult: result, badge: newBadge });
+  } catch (e) {
+    setState({ generating: false, error: e.message });
+  }
+}
+
+// ── Download ───────────────────────────────────────────
+function downloadPhoto() {
+  const canvas = document.getElementById('preview-canvas');
+  if (!canvas) return;
+  const a = document.createElement('a');
+  a.download = 'mercari-photo.jpg';
+  a.href = canvas.toDataURL('image/jpeg', 0.95);
+  a.click();
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { /* silent fail */ }
+}
+
+// ── Virtual DOM helper ────────────────────────────────
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null) continue;
+      if (k === 'className') el.className = v;
+      else if (k === 'htmlFor') el.htmlFor = v;
+      else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
+      else el.setAttribute(k, v);
+    }
+  }
+  for (const c of children.flat()) {
+    if (c == null) continue;
+    el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  return el;
+}
+
+// ── Render ─────────────────────────────────────────────
+function render() {
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+
+  // Header
+  app.appendChild(h('div', { className: 'header' },
+    h('div', { className: 'header-top' },
+      h('div', null,
+        h('div', { className: 'header-label' }, 'Mercari Photo Maker'),
+        h('div', { className: 'header-title' }, 'メルカリ写真メーカー'),
+        h('div', { className: 'header-sub' }, '写真をアップするだけで自動加工 + AI説明文生成')
+      )
+    )
+  ));
+
+  const main = h('div', { className: 'main' });
+
+  if (!state.imageEl) {
+    // Upload zone
+    const fileInput = h('input', { type: 'file', id: 'file-input', accept: 'image/*' });
+    fileInput.addEventListener('change', e => loadFile(e.target.files[0]));
+
+    const zone = h('div', { className: 'upload-zone' },
+      h('div', { className: 'upload-icon' }, '🖼️'),
+      h('div', { className: 'upload-text' }, '商品写真をここにドラッグ＆ドロップ\nまたはボタンからファイルを選択'),
+      h('label', { htmlFor: 'file-input', className: 'upload-file-label' }, '📷 写真を選ぶ'),
+      fileInput
+    );
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+    zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('dragover'); loadFile(e.dataTransfer.files[0]); });
+    main.appendChild(h('div', { className: 'card' }, zone));
+  } else {
+    // Canvas preview
+    const canvas = document.createElement('canvas');
+    canvas.id = 'preview-canvas';
+    canvas.className = 'preview-canvas';
+
+    const fileInput2 = h('input', { type: 'file', id: 'file-input2', accept: 'image/*' });
+    fileInput2.addEventListener('change', e => loadFile(e.target.files[0]));
+
+    const changeBtn = h('label', { htmlFor: 'file-input2', className: 'change-photo-btn' }, '📷 変更');
+
+    main.appendChild(h('div', { className: 'canvas-wrap' }, canvas, changeBtn, fileInput2));
+
+    // Style selector
+    main.appendChild(h('div', { className: 'card' },
+      h('div', { className: 'card-title' }, 'スタイル'),
+      h('div', { className: 'style-grid' },
+        ...[
+          { key: 'wall', emoji: '🖼️', label: '壁掛け風', desc: 'フレーム＋影' },
+          { key: 'white', emoji: '⬜', label: '白背景', desc: 'シンプル' },
+        ].map(s =>
+          h('button', {
+            className: 'style-btn' + (state.style === s.key ? ' active' : ''),
+            onClick: () => setState({ style: s.key }),
+          }, `${s.emoji} ${s.label}\n${s.desc}`)
+        )
+      )
+    ));
+
+    // Condition badge
+    main.appendChild(h('div', { className: 'card' },
+      h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' } },
+        h('div', { className: 'card-title', style: { marginBottom: 0 } }, '状態バッジ'),
+        state.badge ? h('button', {
+          style: { fontSize: '11px', padding: '3px 10px', borderRadius: '12px', border: '1px solid #ddd', background: 'white', color: '#999', cursor: 'pointer' },
+          onClick: () => setState({ badge: null }),
+        }, 'クリア') : null
+      ),
+      h('div', { className: 'badge-row' },
+        ...CONDITIONS.map(c => {
+          const active = state.badge === c.label;
+          return h('button', {
+            className: 'badge-chip',
+            style: {
+              borderColor: active ? c.color : c.border,
+              background: active ? c.bg : 'white',
+              color: active ? c.color : '#999',
+            },
+            onClick: () => setState({ badge: active ? null : c.label }),
+          }, c.label);
+        })
+      )
+    ));
+
+    // AI description
+    main.appendChild(h('div', { className: 'ai-card' },
+      h('div', { className: 'ai-card-title' }, '✨ AI商品説明を自動生成'),
+      h('div', { className: 'ai-card-sub' }, 'Claude AIが写真からタイトル・説明文を自動作成します'),
+      h('div', { className: 'api-key-wrap' },
+        (() => {
+          const inp = h('input', {
+            className: 'api-key-input',
+            type: state.showApiKey ? 'text' : 'password',
+            placeholder: 'Anthropic APIキー (sk-ant-...)',
+            value: state.apiKey,
+          });
+          inp.addEventListener('input', e => setState({ apiKey: e.target.value }));
+          return inp;
+        })(),
+        h('button', {
+          className: 'api-key-toggle',
+          onClick: () => setState({ showApiKey: !state.showApiKey }),
+        }, state.showApiKey ? '🙈' : '👁️')
+      ),
+      h('button', {
+        className: 'generate-btn',
+        disabled: !state.apiKey || state.generating,
+        onClick: generateWithAI,
+      }, state.generating ? '⏳ 生成中...' : '🤖 商品情報を自動生成する'),
+      state.error ? h('div', { className: 'error-msg' }, `⚠️ ${state.error}`) : null,
+      state.aiResult ? h('div', { className: 'ai-results' },
+        renderResultBlock('TITLE — タイトル', state.aiResult.title, true),
+        renderResultBlock('CONDITION — 状態', state.aiResult.condition, false),
+        renderResultBlock('CATEGORY — カテゴリ', state.aiResult.category, false),
+        renderResultBlock('DESCRIPTION — 説明文', state.aiResult.description, true),
+      ) : null
+    ));
+
+    // Download
+    main.appendChild(h('button', { className: 'download-btn', onClick: downloadPhoto },
+      '⬇️ メルカリ写真をダウンロード'
+    ));
+    main.appendChild(h('div', { className: 'download-note' }, '1024 × 1024 px（メルカリ推奨サイズ）'));
+  }
+
+  app.appendChild(main);
+
+  if (state.imageEl) requestAnimationFrame(drawCanvas);
+}
+
+function renderResultBlock(label, value, copyable) {
+  if (!value) return null;
+  const children = [
+    h('div', { className: 'result-label' }, label),
+    h('div', { className: 'result-value' }, value),
+  ];
+  if (copyable) {
+    const btn = h('button', { className: 'copy-btn' }, '📋 コピー');
+    btn.addEventListener('click', async () => {
+      await copyText(value);
+      btn.textContent = '✓ コピーしました';
+      setTimeout(() => { btn.textContent = '📋 コピー'; }, 2000);
+    });
+    children.push(btn);
+  }
+  return h('div', { className: 'result-block' }, ...children);
+}
+
+render();
+</script>
+</body>
+</html>
